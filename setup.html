@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InspecTo · Instalação</title>
+<link rel="stylesheet" href="css/app.css">
+<style>#log{background:#15181C;color:#d7f0ec;border-radius:10px;padding:12px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;min-height:120px;max-height:60vh;overflow:auto}</style>
+</head>
+<body>
+<header id="top"><span class="brand">Inspec<b>To</b> · instalação</span></header>
+<main>
+ <section class="head"><h1>Instalação no SharePoint</h1>
+ <p>Cria (ou completa) as listas e bibliotecas do site InspecTo e cadastra os dados iniciais. Pode ser rodada mais de uma vez: o que já existe é mantido.</p></section>
+ <div class="card" id="who">Verificando login…</div>
+ <div class="form">
+  <label>E-mail do usuário da Traço (convidado)<input id="tr" value="traco.consul.desenv@gmail.com"></label>
+ </div>
+ <button type="button" class="btn pri big" id="go" disabled>Instalar / atualizar estrutura</button>
+ <pre id="log" aria-live="polite"></pre>
+</main>
+<script src="js/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@3.27.0/lib/msal-browser.min.js"></script>
+<script src="js/seed.js"></script>
+<script src="js/db.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/graph.js"></script>
+<script src="js/setup.js"></script>
+</body>
+</html>
