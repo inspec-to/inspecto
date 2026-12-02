@@ -38,8 +38,8 @@ window.G = (() => {
   async function loadLists(force) {
     if (!force && Object.keys(lists).length) return lists;
     const s = await siteId();
-    const r = await call('GET', `/sites/${s}/lists?$select=id,displayName,name&$top=200`);
-    r.value.forEach(l => { lists[l.displayName] = l.id; });
+    const r = await call('GET', `/sites/${s}/lists?$select=id,displayName,name,list&$top=200`);
+    r.value.forEach(l => { const lib = l.list && l.list.template === 'documentLibrary'; if (!lib || !lists[l.displayName]) lists[l.displayName] = l.id; if (lib) lists['lib:' + l.displayName] = l.id; });
     return lists;
   }
   async function listId(name) {

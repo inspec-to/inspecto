@@ -31,7 +31,7 @@
       D('DataVistoria'), I(T('VistoriadorEmail')), T('VistoriadorNome'), M('Condicoes'), M('ResumoExecutivo'), M('Descricao'), I(CH('Situacao', ['Aberta', 'Emitida', 'Cancelada'], 'Aberta')),
       D('EmitidaEm'), T('PdfCaminho'), T('PdfHash'), B('GuardarFotos'), D('FotosExcluidasEm'), D('AvisoExclusaoEm'), T('Mapa'), M('Anexos')]],
     ['Pontos', [I(T('AppId')), I(T('VistoriaAppId')), N('Numero'), N('Latitude'), N('Longitude'), N('Precisao'), N('Leituras'), D('CapturadoEm'), T('Status'), M('Consideracoes'), B('Excluido'), T('MotivoExclusao')]],
-    ['Fotos', [I(T('AppId')), I(T('PontoAppId')), I(T('VistoriaAppId')), N('Ordem'), T('Arquivo'), D('CapturadaEm'), N('Direcao'), T('Hash'), B('HashConferido'), N('Largura'), N('Altura')]],
+    ['FotosRegistros', [I(T('AppId')), I(T('PontoAppId')), I(T('VistoriaAppId')), N('Ordem'), T('Arquivo'), D('CapturadaEm'), N('Direcao'), T('Hash'), B('HashConferido'), N('Largura'), N('Altura')]],
     ['Envios', [I(T('VistoriaAppId')), T('NumeroRelatorio'), T('PdfCaminho'), M('Destinatarios'), T('Assunto'), M('Mensagem'), CH('Status', ['Pendente', 'Enviado', 'Erro'], 'Pendente'), T('EnviadoPor'), D('EnviadoEm'), M('Erro')]],
     ['Auditoria', [T('Usuario'), T('Item'), M('Detalhe'), D('Quando')]]
   ];
@@ -43,7 +43,7 @@
       const s = await G.siteId(); log('Site encontrado.');
       let lists = await G.loadLists(true);
       for (const b of BIBLIOTECAS) {
-        if (lists[b]) { log('Biblioteca ' + b + ': já existe'); continue; }
+        if (lists['lib:' + b]) { log('Biblioteca ' + b + ': já existe'); continue; }
         await G.call('POST', `/sites/${s}/lists`, { displayName: b, list: { template: 'documentLibrary' } }); log('Biblioteca ' + b + ': criada');
       }
       for (const [nome, cols] of SCHEMA) {

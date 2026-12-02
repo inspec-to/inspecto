@@ -97,7 +97,7 @@ window.Sync = (() => {
       const back = await G.download('Fotos', f.caminho);           // conferência do hash (RF-28)
       f.conferido = (await sha256(back)) === f.hash;
       if (!f.conferido) { await audit('Hash divergente', f.caminho); throw new Error('A foto ' + f.caminho + ' chegou diferente ao SharePoint. Tente sincronizar de novo.'); }
-      f.spId = await G.create('Fotos', { Title: f.caminho.split('/').pop(), AppId: f.id, PontoAppId: f.pontoId, VistoriaAppId: v.id, Ordem: f.ordem,
+      f.spId = await G.create('FotosRegistros', { Title: f.caminho.split('/').pop(), AppId: f.id, PontoAppId: f.pontoId, VistoriaAppId: v.id, Ordem: f.ordem,
         Arquivo: f.caminho, CapturadaEm: f.capturadaEm, ...(f.direcao == null ? {} : { Direcao: f.direcao }), Hash: f.hash, HashConferido: true, Largura: f.w, Altura: f.h });
       f.enviado = true; await DB.put('fotos', f);
     }
@@ -135,7 +135,7 @@ window.Sync = (() => {
     const fresh = remote.filter(r => !local.find(l => l.id === r.AppId));
     let pontos = null, fotos = null;
     for (const r of fresh) {
-      if (!pontos) { pontos = await G.items('Pontos'); fotos = await G.items('Fotos'); }
+      if (!pontos) { pontos = await G.items('Pontos'); fotos = await G.items('FotosRegistros'); }
       const v = {
         id: r.AppId, spId: r.id, numero: r.Numero || null, clienteId: String(r.ClienteLookupId || ''), contratoId: String(r.ContratoLookupId || ''),
         empresaId: String(r.EmpresaLookupId || ''), projeto: r.Projeto || '', local: r.Local || '', data: String(r.DataVistoria || '').slice(0, 10),
