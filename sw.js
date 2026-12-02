@@ -1,6 +1,6 @@
 /* InspecTo · funcionamento sem internet.
    Ao publicar uma versão nova, aumente o número abaixo (e o VERSAO em js/config.js). */
-const VERSAO = 'inspecto-1.0.2';
+const VERSAO = 'inspecto-1.0.3';
 const APP = ['./', 'index.html', 'setup.html', 'manifest.webmanifest', 'css/app.css', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'js/config.js', 'js/seed.js', 'js/db.js', 'js/auth.js', 'js/graph.js', 'js/sync.js', 'js/camera.js', 'js/kml.js', 'js/pdf.js', 'js/app.js', 'js/setup.js'];
 const LIBS = ['https://cdn.jsdelivr.net/npm/@azure/msal-browser@3.27.0/lib/msal-browser.min.js', 'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js'];
