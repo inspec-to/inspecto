@@ -282,15 +282,18 @@
     const dis = open ? '' : 'disabled';
     el.innerHTML = `<div class="form">
         <label>Resumo executivo <small>(início do relatório, obrigatório)</small><textarea id="res" rows="7" ${dis}>${esc(v.resumo)}</textarea></label>
-        <label>Descrição e observações da vistoria <small>(final do relatório)</small><textarea id="desc" rows="7" ${dis}>${esc(v.descricao)}</textarea></label>
       </div>
-      <h2 class="sub">Mapa de locação <small>opcional</small></h2>
-      <p class="muted small">1. Exporte o KML. 2. Abra no Google Earth, My Maps ou outra ferramenta e monte o mapa. 3. Importe a imagem do mapa, mantendo visível a marca da ferramenta.</p>
+      <h2 class="sub">Mapa de locação dos pontos <small>opcional · sai antes dos pontos vistoriados, com a tabela de coordenadas</small></h2>
+      <p class="muted small">1. Exporte o KML. 2. Abra no Google Earth, My Maps ou outra ferramenta e faça um print ou exporte a imagem do mapa. 3. Toque em <b>Importar imagem do mapa</b>, mantendo visível a marca da ferramenta.</p>
       <div class="row"><button type="button" class="btn" id="kml">Exportar KML</button><button type="button" class="btn" id="csv">Exportar CSV</button></div>
       ${mapa ? `<figure class="mapa">${mapa.blob ? `<img alt="Mapa importado" src="${url(mapa.blob)}">` : '<span class="ph0">sem internet</span>'}${open ? '<button type="button" class="lnk" id="rmMapa">remover mapa</button>' : ''}</figure>`
-        : open ? '<label class="btn file">Importar imagem do mapa<input type="file" id="mapa" accept="image/*" hidden></label>' : '<p class="muted">Sem mapa: a seção não aparece no relatório.</p>'}
-      <h2 class="sub">Imagens anexadas <small>opcional</small></h2>
-      ${anx.map((x, i) => `<figure class="anx">${x.a.blob ? `<img alt="" src="${url(x.a.blob)}">` : '<span class="ph0"></span>'}<figcaption>${esc(x.titulo)}${open ? ` <button type="button" class="lnk" data-rmanx="${i}">remover</button>` : ''}</figcaption></figure>`).join('') || '<p class="muted">Nenhuma imagem anexada.</p>'}
+        : open ? '<label class="btn pri file">Importar imagem do mapa<input type="file" id="mapa" accept="image/*" hidden></label>' : '<p class="muted">Sem mapa: a seção não aparece no relatório.</p>'}
+      <div class="form">
+        <label>Descrição e observações da vistoria <small>(final do relatório)</small><textarea id="desc" rows="7" ${dis}>${esc(v.descricao)}</textarea></label>
+      </div>
+      <h2 class="sub">Outras imagens <small>opcional · saem no final do relatório, depois da descrição</small></h2>
+      <p class="muted small">Croquis, plantas, documentos. Para o mapa dos pontos, use o botão Importar imagem do mapa acima.</p>
+      ${anx.map((x, i) => `<figure class="anx">${x.a.blob ? `<img alt="" src="${url(x.a.blob)}">` : '<span class="ph0"></span>'}<figcaption>${esc(x.titulo)}${open ? ` <button type="button" class="lnk" data-rmanx="${i}">remover</button>${!mapa ? ` <button type="button" class="lnk ok" data-mapa="${i}">usar como mapa</button>` : ''}` : ''}</figcaption></figure>`).join('') || '<p class="muted">Nenhuma imagem anexada.</p>'}
       ${open ? '<div class="form"><label>Título da imagem<input id="anxt" maxlength="100" placeholder="Ex.: Croqui de localização"></label><label class="btn file">Escolher imagem (câmera ou galeria)<input type="file" id="anxf" accept="image/*" hidden></label></div>' : ''}`;
     const save = () => { revPend = { id: v.id, resumo: $('#res').value, descricao: $('#desc').value }; clearTimeout(revTmr); revTmr = setTimeout(flushRev, 500); };
     if (open) { $('#res').oninput = save; $('#desc').oninput = save; }
@@ -303,6 +306,12 @@
     const rm = $('#rmMapa');
     if (rm) rm.onclick = async () => { if (!await confirmBox('Remover o mapa do relatório?', 'Remover')) return; await DB.del('arquivos', mapa.id); const x = await DB.get('vistorias', v.id); x.mapaCaminho = ''; x.dirty = true; await DB.put('vistorias', x); route(); };
     el.querySelectorAll('[data-rmanx]').forEach(b => b.onclick = async () => { const x = await DB.get('vistorias', v.id); const it = anx[+b.dataset.rmanx]; x.anexos = x.anexos.filter(a => a.arquivoId !== it.arquivoId); x.dirty = true; await DB.put('vistorias', x); await DB.del('arquivos', it.arquivoId); route(); });
+    el.querySelectorAll('[data-mapa]').forEach(b => b.onclick = async () => {
+      const it = anx[+b.dataset.mapa], a = await DB.get('arquivos', it.arquivoId);
+      a.tipo = 'mapa'; a.titulo = 'Mapa de locação'; a.enviado = false; await DB.put('arquivos', a);
+      const x = await DB.get('vistorias', v.id); x.anexos = x.anexos.filter(y => y.arquivoId !== it.arquivoId); x.dirty = true; await DB.put('vistorias', x);
+      Sync.count(); toast('Imagem movida para o mapa de locação'); route();
+    });
     const af = $('#anxf');
     if (af) af.onchange = async () => {
       const f = af.files[0], t = $('#anxt').value.trim();

@@ -85,4 +85,6 @@ code{font-size:12px;overflow-wrap:anywhere}
 .cam-x{justify-self:start;background:none;border:0;color:#fff;font:500 16px "IBM Plex Sans",sans-serif;min-height:44px;cursor:pointer}
 .cam-shot{width:74px;height:74px;border-radius:50%;border:5px solid #fff;background:var(--or);cursor:pointer}
 .cam-dir{justify-self:end;color:#fff;font-variant-numeric:tabular-nums}
+.lnk.ok{color:var(--teal)}
+@media(orientation:landscape) and (max-height:600px){.cam{flex-direction:row}.cam-bar{grid-template-columns:1fr;grid-template-rows:1fr auto 1fr;justify-items:center;padding:16px calc(16px + env(safe-area-inset-right)) 16px 16px}.cam-x{justify-self:center;align-self:start}.cam-dir{justify-self:center;align-self:end}.cam-hint{display:none}}
 @media(min-width:700px){.fotos{grid-template-columns:repeat(4,minmax(0,1fr))}}

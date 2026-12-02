@@ -22,5 +22,5 @@ window.INSPECTO_CONFIG = {
   FOTO_QUALIDADE: 0.85,   // qualidade JPEG (0 a 1)
   CLIMA_AUTOMATICO: false,// sugestão de clima pelo Open-Meteo (uso comercial exige plano pago)
 
-  VERSAO: '1.0.0'
+  VERSAO: '1.0.1'
 };

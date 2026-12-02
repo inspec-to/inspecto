@@ -26,7 +26,7 @@ window.Cam = (() => {
       startCompass();
       const ov = document.createElement('div');
       ov.className = 'cam';
-      ov.innerHTML = `<video playsinline autoplay muted></video><div class="cam-hint">Prefira o celular deitado: a foto aproveita melhor a página do relatório.</div>
+      ov.innerHTML = `<video playsinline autoplay muted></video><div class="cam-hint">Prefira o celular deitado: a foto aproveita melhor a página do relatório. Se a imagem não girar, ative a rotação automática do celular.</div>
         <div class="cam-bar"><button type="button" class="cam-x" aria-label="Fechar câmera">Cancelar</button><button type="button" class="cam-shot" aria-label="Tirar foto"></button><span class="cam-dir" aria-live="polite"></span></div>`;
       document.body.appendChild(ov);
       const video = ov.querySelector('video'), dir = ov.querySelector('.cam-dir');
