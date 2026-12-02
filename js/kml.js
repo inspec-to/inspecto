@@ -6,7 +6,7 @@ window.Exp = (() => {
 
   function kml(v, pontos, status, nome) {
     const st = status.map((s, i) => `<Style id="s${i}"><IconStyle><color>${abgr(s.cor)}</color><scale>1.2</scale><Icon><href>http://maps.google.com/mapfiles/kml/paddle/wht-blank.png</href></Icon></IconStyle><LabelStyle><scale>1</scale></LabelStyle></Style>`).join('');
-    const pm = pontos.map(p => {
+    const pm = pontos.filter(p => p.lat != null).map(p => {
       const i = Math.max(0, status.findIndex(s => s.texto === p.status));
       return `<Placemark><name>${x(code(p.numero) + ' – ' + p.titulo)}</name><styleUrl>#s${i}</styleUrl><description>${x(p.status + ' · precisão ±' + p.prec + ' m\n' + (p.texto || ''))}</description><Point><coordinates>${p.lng},${p.lat},0</coordinates></Point></Placemark>`;
     }).join('');

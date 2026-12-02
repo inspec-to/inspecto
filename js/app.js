@@ -174,7 +174,7 @@
     el.innerHTML = `${!condOk(v) ? `<div class="card warn"><p>Antes de incluir pontos, preencha as condições ambientais.</p><a class="btn pri" href="#/v/${esc(v.id)}/cond">Preencher condições</a></div>` : ''}
       ${open && condOk(v) ? `<a class="btn pri big" href="#/v/${esc(v.id)}/p/novo">+ Novo ponto</a>` : ''}
       ${pts.length ? pts.map(p => { const f = fotos.filter(x => x.pontoId === p.id).sort((a, b) => a.ordem - b.ordem)[0];
-        return `<a class="pcard" href="#/v/${esc(v.id)}/p/${esc(p.id)}">${f && f.blob ? `<img alt="" src="${url(f.blob)}">` : '<span class="ph0"></span>'}<div><b>${Exp.code(p.numero)} · ${esc(p.titulo)}</b><small>${fotos.filter(x => x.pontoId === p.id).length} foto(s) · ${Number(p.lat).toFixed(5)}, ${Number(p.lng).toFixed(5)}</small></div>${st(p.status)}</a>`; }).join('')
+        return `<a class="pcard" href="#/v/${esc(v.id)}/p/${esc(p.id)}">${f && f.blob ? `<img alt="" src="${url(f.blob)}">` : '<span class="ph0"></span>'}<div><b>${Exp.code(p.numero)} · ${esc(p.titulo)}</b><small>${fotos.filter(x => x.pontoId === p.id).length} foto(s) · ${p.lat == null ? 'sem localização' : Number(p.lat).toFixed(5) + ', ' + Number(p.lng).toFixed(5)}</small></div>${st(p.status)}</a>`; }).join('')
         : '<p class="muted">Nenhum ponto registrado.</p>'}
       ${condOk(v) ? `<p class="muted small">Condições: ${esc(SEED.condicoes.map(([k]) => k === 'obra' && v.condicoes.obra === 'Outro' ? 'Outro: ' + v.condicoes.obraOutro : v.condicoes[k]).join(' · '))} ${open ? `· <a href="#/v/${esc(v.id)}/cond">editar</a>` : ''}</p>` : ''}`;
   }
@@ -197,7 +197,7 @@
       if (!p) { location.hash = `#/v/${v.id}`; return; }
       saved = (await DB.by('fotos', 'pontoId', p.id)).sort((a, b) => a.ordem - b.ordem);
       for (const f of saved) { try { await Sync.blobOf('fotos', f); } catch (e) { /* sem internet */ } }
-      if (!draft || draft.id !== p.id) draft = { ...p, fotos: [], gps: { lat: p.lat, lng: p.lng, prec: p.prec, leituras: p.leituras, capturadoEm: p.capturadoEm } };
+      if (!draft || draft.id !== p.id) draft = { ...p, fotos: [], gps: p.lat == null ? null : { lat: p.lat, lng: p.lng, prec: p.prec, leituras: p.leituras, capturadoEm: p.capturadoEm }, semGps: p.lat == null };
       p = draft;
     }
     const nFotos = saved.length + p.fotos.length;
@@ -207,10 +207,11 @@
       <div class="card gps">${gps ? `<b>${gps.lat.toFixed(6)}, ${gps.lng.toFixed(6)}</b><small>precisão ±${String(gps.prec).replace('.', ',')} m · ${gps.leituras} leitura(s) · ${hm(gps.capturadoEm)}</small>
         ${isNew && gps.prec > lim ? `<label class="chk warn"><input type="checkbox" id="aceita" ${p.aceitaPrec ? 'checked' : ''}> A precisão está acima de ${lim} m. Usar mesmo assim.</label>` : ''}
         ${isNew ? '<button type="button" class="btn sm" id="regps">Capturar de novo</button>' : '<small>Coordenadas travadas após salvar.</small>'}`
-        : `<span>${esc(p.gpsMsg || '')}</span>${p.gpsErr ? '<button type="button" class="btn sm" id="regps">Tentar de novo</button>' : ''}`}</div>
-      <div class="fotos">${saved.map((f, i) => `<figure>${f.blob ? `<img alt="Foto ${i + 1}" src="${url(f.blob)}">` : '<span class="ph0">sem internet</span>'}<figcaption>Foto ${i + 1}${f.direcao != null ? ' · ' + f.direcao + '°' : ''}</figcaption></figure>`).join('')}
-        ${p.fotos.map((f, i) => `<figure><img alt="Foto ${saved.length + i + 1}" src="${url(f.blob)}"><figcaption>Foto ${saved.length + i + 1}${f.direcao != null ? ' · ' + f.direcao + '°' : ''} <button type="button" class="lnk" data-rm="${i}">remover</button></figcaption></figure>`).join('')}
-        ${open && nFotos < 4 ? `<button type="button" class="addf" id="shot" ${gps ? '' : 'disabled'}><span>＋</span>Tirar foto<small>${nFotos}/4</small></button>` : ''}</div>
+        : p.semGps ? `<b>Sem localização</b><small>Ponto registrado só com fotos da galeria.</small>${isNew ? '<button type="button" class="btn sm" id="regps">Capturar localização</button>' : ''}`
+        : `<span>${esc(p.gpsMsg || '')}</span>${p.gpsErr ? '<button type="button" class="btn sm" id="regps">Tentar de novo</button>' : ''}${isNew ? '<button type="button" class="btn sm" id="semgps">Seguir sem localização (só galeria)</button>' : ''}`}</div>
+      <div class="fotos">${saved.map((f, i) => `<figure>${f.blob ? `<img alt="Foto ${i + 1}" src="${url(f.blob)}">` : '<span class="ph0">sem internet</span>'}<figcaption>Foto ${i + 1}${f.origem === 'galeria' ? ' · galeria' : f.direcao != null ? ' · ' + f.direcao + '°' : ''}</figcaption></figure>`).join('')}
+        ${p.fotos.map((f, i) => `<figure><img alt="Foto ${saved.length + i + 1}" src="${url(f.blob)}"><figcaption>Foto ${saved.length + i + 1}${f.origem === 'galeria' ? ' · galeria' : f.direcao != null ? ' · ' + f.direcao + '°' : ''} <button type="button" class="lnk" data-rm="${i}">remover</button></figcaption></figure>`).join('')}
+        ${open && nFotos < 4 ? `<div class="addf2"><button type="button" class="addf" id="shot" ${gps ? '' : 'disabled'}><span>＋</span>Câmera<small>${gps ? 'com GPS e carimbo' : 'aguardando GPS'}</small></button><label class="addf"><span>＋</span>Galeria<small>sem coordenadas · ${nFotos}/4</small><input type="file" id="gal" accept="image/*" multiple hidden></label></div>` : ''}</div>
       <div class="form">
         <label>Título do ponto<input id="tit" maxlength="120" value="${esc(p.titulo)}" ${open ? '' : 'disabled'} placeholder="Ex.: Talude de corte · lote 12"></label>
         <fieldset class="chips" id="stt"><legend>Status</legend>${ref.listas.status.map((s, i) => `<button type="button" role="radio" class="s${i % 4}" style="--c:${esc(s.cor)}" aria-checked="${p.status === s.texto}" data-v="${esc(s.texto)}" ${open ? '' : 'disabled'}>${esc(s.texto)}</button>`).join('')}</fieldset>
@@ -221,7 +222,25 @@
     const keep = () => { const t = $('#tit'), x = $('#txt'); if (t) p.titulo = t.value; if (x) p.texto = x.value; const a = $('#aceita'); if (a) p.aceitaPrec = a.checked; };
     app.oninput = keep;
     $('#stt').onclick = e => { const b = e.target.closest('button[data-v]'); if (!b || !open) return; p.status = b.dataset.v; $('#stt').querySelectorAll('button').forEach(x => x.setAttribute('aria-checked', x === b)); };
-    const rg = $('#regps'); if (rg) rg.onclick = () => { keep(); startGps(); };
+    const rg = $('#regps'); if (rg) rg.onclick = () => { keep(); p.semGps = false; startGps(); };
+    const sg = $('#semgps'); if (sg) sg.onclick = () => { keep(); p.semGps = true; p.gps = null; if (p.gpsCtl && p.gpsCtl.stop) p.gpsCtl.stop(); route(); };
+    const gal = $('#gal');
+    if (gal) gal.onchange = async () => {
+      keep();
+      const files = [...gal.files].slice(0, 4 - nFotos);
+      let ordem = nFotos;
+      for (const file of files) {
+        ordem++;
+        const r = await Cam.fromFile(file, when => [`Imagem da galeria · arquivo de ${when.toLocaleDateString('pt-BR')} ${when.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`,
+          `InspecTo · ${vnum(v)} · ${Exp.code(p.numero)} · foto ${ordem}`]);
+        if (!r) continue;
+        r.hash = await sha256(r.blob); r.id = uid(); r.ordem = ordem;
+        if (isNew) p.fotos.push(r);
+        else await DB.put('fotos', { id: r.id, pontoId: p.id, vistoriaId: v.id, ordem, blob: r.blob, hash: r.hash, capturadaEm: r.capturadaEm, direcao: null, origem: 'galeria', w: r.w, h: r.h, enviado: false, conferido: false });
+      }
+      if (!isNew) { await Sync.audit('Foto da galeria adicionada', Exp.code(p.numero)); Sync.count(); }
+      route();
+    };
     app.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { keep(); p.fotos.splice(+b.dataset.rm, 1); route(); });
     const sh = $('#shot');
     if (sh) sh.onclick = async () => {
@@ -231,10 +250,10 @@
         `${when.toLocaleDateString('pt-BR')} ${when.toLocaleTimeString('pt-BR')} · ${p.gps.lat.toFixed(6)}, ${p.gps.lng.toFixed(6)} · ±${p.gps.prec} m${dir != null ? ' · ' + dir + '°' : ''}`,
         `InspecTo · ${vnum(v)} · ${Exp.code(p.numero)} · foto ${ordem}`]);
       if (!r) return;
-      r.hash = await sha256(r.blob); r.id = uid(); r.ordem = ordem;
+      r.hash = await sha256(r.blob); r.id = uid(); r.ordem = ordem; r.origem = 'camera';
       if (isNew) { p.fotos.push(r); route(); }
       else {
-        await DB.put('fotos', { id: r.id, pontoId: p.id, vistoriaId: v.id, ordem, blob: r.blob, hash: r.hash, capturadaEm: r.capturadaEm, direcao: r.direcao, w: r.w, h: r.h, enviado: false, conferido: false });
+        await DB.put('fotos', { id: r.id, pontoId: p.id, vistoriaId: v.id, ordem, blob: r.blob, hash: r.hash, capturadaEm: r.capturadaEm, direcao: r.direcao, origem: 'camera', w: r.w, h: r.h, enviado: false, conferido: false });
         await Sync.audit('Foto adicionada', Exp.code(p.numero)); Sync.count(); route();
       }
     };
@@ -242,17 +261,18 @@
     if (sv) sv.onclick = async () => {
       keep();
       const err = [];
-      if (!p.gps) err.push('a posição GPS');
+      const temCamera = saved.concat(p.fotos).some(f => f.origem !== 'galeria');
+      if (!p.gps && temCamera) err.push('a posição GPS (fotos da câmera exigem localização)');
       if (isNew && p.gps && p.gps.prec > lim && !p.aceitaPrec) err.push(`a confirmação da precisão acima de ${lim} m`);
       if (saved.length + p.fotos.length < 1) err.push('ao menos 1 foto');
       if (!p.titulo.trim()) err.push('o título');
       if (!p.status) err.push('o status');
       if (!p.texto.trim()) err.push('as considerações e recomendações');
       if (err.length) return alertBox('Falta: ' + err.join(', ') + '.');
-      const rec = { id: p.id, spId: p.spId || null, vistoriaId: v.id, numero: p.numero, titulo: p.titulo.trim(), lat: p.gps.lat, lng: p.gps.lng, prec: p.gps.prec,
-        leituras: p.gps.leituras, capturadoEm: p.gps.capturadoEm, status: p.status, texto: p.texto.trim(), excluido: false, motivo: '', dirty: true };
+      const rec = { id: p.id, spId: p.spId || null, vistoriaId: v.id, numero: p.numero, titulo: p.titulo.trim(), lat: p.gps ? p.gps.lat : null, lng: p.gps ? p.gps.lng : null, prec: p.gps ? p.gps.prec : null,
+        leituras: p.gps ? p.gps.leituras : 0, capturadoEm: p.gps ? p.gps.capturadoEm : new Date().toISOString(), status: p.status, texto: p.texto.trim(), excluido: false, motivo: '', dirty: true };
       await DB.put('pontos', rec);
-      for (const f of p.fotos) await DB.put('fotos', { id: f.id, pontoId: p.id, vistoriaId: v.id, ordem: f.ordem, blob: f.blob, hash: f.hash, capturadaEm: f.capturadaEm, direcao: f.direcao, w: f.w, h: f.h, enviado: false, conferido: false });
+      for (const f of p.fotos) await DB.put('fotos', { id: f.id, pontoId: p.id, vistoriaId: v.id, ordem: f.ordem, blob: f.blob, hash: f.hash, capturadaEm: f.capturadaEm, direcao: f.direcao, origem: f.origem || 'camera', w: f.w, h: f.h, enviado: false, conferido: false });
       draft = null; Sync.count(); toast('Ponto salvo'); Sync.run({ withPull: false });
       location.hash = `#/v/${v.id}/pontos`;
     };
@@ -268,8 +288,9 @@
   }
   function startGps() {
     const d = draft; d.gps = null; d.gpsErr = false; d.gpsMsg = 'Capturando posição…';
-    Cam.gps((n, N, acc) => { if (draft === d && !d.gps) { d.gpsMsg = `Capturando posição… leitura ${n} de ${N} · melhor precisão ±${Math.round(acc)} m`; const g = document.querySelector('.card.gps span'); if (g) g.textContent = d.gpsMsg; } })
-      .then(r => { d.gps = r; if (draft === d) route(); })
+    if (d.gpsCtl && d.gpsCtl.stop) d.gpsCtl.stop(); d.gpsCtl = {};
+    Cam.gps((n, N, acc) => { if (draft === d && !d.gps) { d.gpsMsg = `Capturando posição… leitura ${n} de ${N} · melhor precisão ±${Math.round(acc)} m`; const g = document.querySelector('.card.gps span'); if (g) g.textContent = d.gpsMsg; } }, d.gpsCtl)
+      .then(r => { if (d.semGps) return; d.gps = r; if (draft === d) route(); })
       .catch(e => { d.gpsErr = true; d.gpsMsg = e.message; if (draft === d) route(); });
   }
 
@@ -297,10 +318,10 @@
       ${open ? '<div class="form"><label>Título da imagem<input id="anxt" maxlength="100" placeholder="Ex.: Croqui de localização"></label><label class="btn file">Escolher imagem (câmera ou galeria)<input type="file" id="anxf" accept="image/*" hidden></label></div>' : ''}`;
     const save = () => { revPend = { id: v.id, resumo: $('#res').value, descricao: $('#desc').value }; clearTimeout(revTmr); revTmr = setTimeout(flushRev, 500); };
     if (open) { $('#res').oninput = save; $('#desc').oninput = save; }
-    const pontosV = async () => (await DB.by('pontos', 'vistoriaId', v.id)).filter(p => !p.excluido).sort((a, b) => a.numero - b.numero);
+    const pontosV = async () => (await DB.by('pontos', 'vistoriaId', v.id)).filter(p => !p.excluido && p.lat != null).sort((a, b) => a.numero - b.numero);
     const nome = `InspecTo_${v.numero ? 'VT' + String(v.numero).padStart(3, '0') : 'VT-prov'}`;
-    $('#kml').onclick = async () => { const p = await pontosV(); if (!p.length) return alertBox('Ainda não há pontos para exportar.'); Exp.save(Exp.kml(v, p, ref.listas.status, nome), nome + '.kml'); };
-    $('#csv').onclick = async () => { const p = await pontosV(); if (!p.length) return alertBox('Ainda não há pontos para exportar.'); Exp.save(Exp.csv(p), nome + '.csv'); };
+    $('#kml').onclick = async () => { const p = await pontosV(); if (!p.length) return alertBox('Não há pontos com localização para exportar.'); Exp.save(Exp.kml(v, p, ref.listas.status, nome), nome + '.kml'); };
+    $('#csv').onclick = async () => { const p = await pontosV(); if (!p.length) return alertBox('Não há pontos com localização para exportar.'); Exp.save(Exp.csv(p), nome + '.csv'); };
     const mi = $('#mapa');
     if (mi) mi.onchange = async () => { const f = mi.files[0]; if (!f) return; await DB.put('arquivos', { id: uid(), vistoriaId: v.id, tipo: 'mapa', titulo: 'Mapa de locação', blob: f, hash: await sha256(f), enviado: false }); Sync.count(); route(); };
     const rm = $('#rmMapa');

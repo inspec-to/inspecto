@@ -71,6 +71,7 @@ window.Sync = (() => {
   const pFields = p => ({ Title: p.titulo || '', AppId: p.id, VistoriaAppId: p.vistoriaId, Numero: p.numero, Latitude: p.lat, Longitude: p.lng,
     Precisao: p.prec, Leituras: p.leituras, CapturadoEm: p.capturadoEm, Status: p.status || '', Consideracoes: p.texto || '',
     Excluido: !!p.excluido, MotivoExclusao: p.motivo || '' });
+  const semNulos = o => { Object.keys(o).forEach(k => { if (o[k] === null || o[k] === undefined) delete o[k]; }); return o; };
 
   async function nextNumero(clienteId) {
     const all = await G.items('Vistorias', 'Numero,ClienteLookupId');
@@ -86,7 +87,7 @@ window.Sync = (() => {
     }
     const pontos = await DB.by('pontos', 'vistoriaId', v.id);
     for (const p of pontos.filter(x => x.dirty)) {
-      if (!p.spId) p.spId = await G.create('Pontos', pFields(p)); else await G.update('Pontos', p.spId, pFields(p));
+      if (!p.spId) p.spId = await G.create('Pontos', semNulos(pFields(p))); else await G.update('Pontos', p.spId, semNulos(pFields(p)));
       p.dirty = false; await DB.put('pontos', p);
     }
     const fotos = await DB.by('fotos', 'vistoriaId', v.id);
@@ -98,7 +99,7 @@ window.Sync = (() => {
       f.conferido = (await sha256(back)) === f.hash;
       if (!f.conferido) { await audit('Hash divergente', f.caminho); throw new Error('A foto ' + f.caminho + ' chegou diferente ao SharePoint. Tente sincronizar de novo.'); }
       f.spId = await G.create('FotosRegistros', { Title: f.caminho.split('/').pop(), AppId: f.id, PontoAppId: f.pontoId, VistoriaAppId: v.id, Ordem: f.ordem,
-        Arquivo: f.caminho, CapturadaEm: f.capturadaEm, ...(f.direcao == null ? {} : { Direcao: f.direcao }), Hash: f.hash, HashConferido: true, Largura: f.w, Altura: f.h });
+        Arquivo: f.caminho, CapturadaEm: f.capturadaEm, ...(f.direcao == null ? {} : { Direcao: f.direcao }), Hash: f.hash, HashConferido: true, Largura: f.w, Altura: f.h, Origem: f.origem || 'camera' });
       f.enviado = true; await DB.put('fotos', f);
     }
     const arqs = await DB.by('arquivos', 'vistoriaId', v.id);
@@ -147,12 +148,12 @@ window.Sync = (() => {
       if (v.mapaCaminho) await DB.put('arquivos', { id: uid(), vistoriaId: v.id, tipo: 'mapa', titulo: 'Mapa de locação', blob: null, enviado: true, caminho: v.mapaCaminho });
       for (const x of v.anexosRemotos) { const id = uid(); v.anexos.push({ arquivoId: id, titulo: x.titulo }); await DB.put('arquivos', { id, vistoriaId: v.id, tipo: 'anexo', titulo: x.titulo, blob: null, hash: x.hash, enviado: true, caminho: x.arquivo }); }
       for (const p of pontos.filter(x => x.VistoriaAppId === v.id)) {
-        await DB.put('pontos', { id: p.AppId, spId: p.id, vistoriaId: v.id, numero: p.Numero, titulo: p.Title, lat: p.Latitude, lng: p.Longitude, prec: p.Precisao,
+        await DB.put('pontos', { id: p.AppId, spId: p.id, vistoriaId: v.id, numero: p.Numero, titulo: p.Title, lat: p.Latitude == null ? null : p.Latitude, lng: p.Longitude == null ? null : p.Longitude, prec: p.Precisao == null ? null : p.Precisao,
           leituras: p.Leituras, capturadoEm: p.CapturadoEm, status: p.Status, texto: p.Consideracoes || '', excluido: !!p.Excluido, motivo: p.MotivoExclusao || '', dirty: false });
       }
       for (const f of fotos.filter(x => x.VistoriaAppId === v.id)) {
         await DB.put('fotos', { id: f.AppId, spId: f.id, pontoId: f.PontoAppId, vistoriaId: v.id, ordem: f.Ordem, blob: null, hash: f.Hash, capturadaEm: f.CapturadaEm,
-          direcao: f.Direcao, w: f.Largura, h: f.Altura, enviado: true, conferido: !!f.HashConferido, caminho: f.Arquivo });
+          direcao: f.Direcao, origem: f.Origem || 'camera', w: f.Largura, h: f.Altura, enviado: true, conferido: !!f.HashConferido, caminho: f.Arquivo });
       }
       await DB.put('vistorias', v);
     }

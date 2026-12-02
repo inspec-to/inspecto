@@ -144,7 +144,7 @@ window.Rel = (() => {
         draw(C.ink); doc.setLineWidth(0.5); doc.line(ML, y + 5, ML + CW, y + 5); y += 5;
       };
       th();
-      pts.forEach(p => {
+      pts.filter(p => p.lat != null).forEach(p => {
         if (ensure(6.2, 'Coordenadas dos pontos')) th();
         font(8, 'normal'); doc.text(Exp.code(p.numero), ML + 1, y + 4.2); doc.text(doc.splitTextToSize(br(p.titulo), 68)[0] || '', ML + 15, y + 4.2);
         statusTag(ML + 85, y + 4.2, p.status); font(8, 'normal');
@@ -175,7 +175,7 @@ window.Rel = (() => {
       font(10, 'bold'); doc.text(doc.splitTextToSize(br(p.titulo), 120)[0] || '', x0 + cw + 2.5, y0 + 6.8);
       statusTag(ML + CW - 3, y0 + 6.8, p.status, true);
       font(7.2, 'normal', C.soft);
-      doc.text(`Lat ${Number(p.lat).toFixed(5)} · Long ${Number(p.lng).toFixed(5)} · precisão ±${dec(p.prec)} m · ${hm(p.capturadoEm)} · ${n} ${n > 1 ? 'fotos' : 'foto'}`, x0, y0 + 12.2);
+      doc.text(p.lat == null ? `Sem coordenadas (fotos da galeria) · ${n} ${n > 1 ? 'fotos' : 'foto'}` : `Lat ${Number(p.lat).toFixed(5)} · Long ${Number(p.lng).toFixed(5)} · precisão ±${dec(p.prec)} m · ${hm(p.capturadoEm)} · ${n} ${n > 1 ? 'fotos' : 'foto'}`, x0, y0 + 12.2);
       const yp = y0 + 15;
       fotos.forEach((f, i) => {
         const col = i % 2, row = Math.floor(i / 2);
@@ -183,7 +183,7 @@ window.Rel = (() => {
         const fsz = fit(f.im.w, f.im.h, PH_W, PH_H);
         fill(C.tint); doc.rect(cx, cy, PH_W, PH_H, 'F');
         doc.addImage(f.im.data, 'JPEG', cx + (PH_W - fsz.w) / 2, cy + (PH_H - fsz.h) / 2, fsz.w, fsz.h);
-        font(6.8, 'normal', C.soft); doc.text(`Foto ${i + 1}${f.direcao != null ? ' · direção ' + f.direcao + '°' : ''}`, cx, cy + PH_H + 3);
+        font(6.8, 'normal', C.soft); doc.text(`Foto ${i + 1}${f.origem === 'galeria' ? ' · imagem da galeria' : f.direcao != null ? ' · direção ' + f.direcao + '°' : ''}`, cx, cy + PH_H + 3);
       });
       const rx = n === 1 ? x0 + PH_W + 4 : x0, ry = n === 1 ? yp : yp + Math.ceil(n / 2) * (PH_H + capH) + (Math.ceil(n / 2) - 1) * GAP + GAP;
       const rw = n === 1 ? IW - PH_W - 4 : IW;

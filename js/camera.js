@@ -60,7 +60,7 @@ window.Cam = (() => {
   }
 
   /* GPS: média de N leituras; onProgress(n, total, melhorPrecisao) */
-  function gps(onProgress) {
+  function gps(onProgress, ctl = {}) {
     return new Promise((resolve, reject) => {
       if (!navigator.geolocation) return reject(new Error('GPS indisponível neste aparelho.'));
       const N = C.GPS_LEITURAS, got = [];
@@ -81,8 +81,30 @@ window.Cam = (() => {
       }, e => { if (!got.length) { done = true; navigator.geolocation.clearWatch(id); clearTimeout(to); reject(new Error(e.code === 1 ? 'Permita o acesso à localização para registrar o ponto.' : 'Sem sinal de GPS. Tente de novo.')); } },
       { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
       const to = setTimeout(finish, 20000);
+      ctl.stop = () => { if (done) return; done = true; navigator.geolocation.clearWatch(id); clearTimeout(to); };
     });
   }
 
-  return { capture, gps, startCompass };
+  /* imagem da galeria: reduz, carimba "Imagem da galeria" e devolve como a câmera (sem coordenadas) */
+  async function fromFile(file, stampLines) {
+    try {
+      const bm = await createImageBitmap(file);
+      const s = Math.min(1, C.FOTO_LADO_MAX / Math.max(bm.width, bm.height));
+      const w = Math.round(bm.width * s), h = Math.round(bm.height * s);
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(bm, 0, 0, w, h);
+      if (bm.close) bm.close();
+      const when = new Date(file.lastModified || Date.now());
+      const lines = stampLines(when);
+      const fs = Math.max(14, Math.round(Math.min(w, h) * 0.028)), band = Math.round(fs * 3.2);
+      g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, h - band, w, band);
+      g.fillStyle = '#fff'; g.font = `500 ${fs}px "IBM Plex Sans",Arial,sans-serif`;
+      g.fillText(lines[0], fs * 0.7, h - band + fs * 1.3);
+      g.fillText(lines[1], fs * 0.7, h - band + fs * 2.6);
+      const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', C.FOTO_QUALIDADE));
+      return { blob, w, h, direcao: null, capturadaEm: when.toISOString(), origem: 'galeria' };
+    } catch (e) { console.warn(e); alertBox('Não foi possível ler a imagem ' + (file.name || '') + '. Use JPG ou PNG.'); return null; }
+  }
+
+  return { capture, gps, startCompass, fromFile };
 })();
