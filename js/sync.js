@@ -212,7 +212,7 @@ window.Sync = (() => {
     const emitidaEm = new Date().toISOString();
     const { blob } = await build(v, numero, emitidaEm);
     const hash = await sha256(blob);
-    const caminho = `${numero.slice(4, 8)}/${numero}.pdf`;
+    const caminho = `${numero.slice(4, 8)}/${numero}_${hash.slice(0, 8)}.pdf`;   // nome único: evita conflito com envio interrompido
     if (!C.DEMO) {
       await G.upload('Relatorios', caminho, blob);
       await G.update('Vistorias', v.spId, { Situacao: 'Emitida', NumeroRelatorio: numero, EmitidaEm: emitidaEm, PdfCaminho: '/Relatorios/' + caminho, PdfHash: hash });

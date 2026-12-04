@@ -75,12 +75,12 @@ window.G = (() => {
   async function upload(lib, path, blob) {
     const d = await driveId(lib);
     if (blob.size <= 4 * 1024 * 1024) return call('PUT', `/drives/${d}/root:/${enc(path)}:/content`, blob, { type: blob.type || 'application/octet-stream' });
-    const ses = await call('POST', `/drives/${d}/root:/${enc(path)}:/createUploadSession`, { item: { '@microsoft.graph.conflictBehavior': 'replace' } });
+    const ses = await call('POST', `/drives/${d}/root:/${enc(path)}:/createUploadSession`, { item: { '@microsoft.graph.conflictBehavior': 'rename' } });
     const CH = 327680 * 10; let pos = 0, last = null;
     while (pos < blob.size) {
       const end = Math.min(pos + CH, blob.size);
       const r = await fetch(ses.uploadUrl, { method: 'PUT', headers: { 'Content-Range': `bytes ${pos}-${end - 1}/${blob.size}` }, body: blob.slice(pos, end) });
-      if (!r.ok && r.status !== 202) throw new Error('Falha no envio do arquivo (' + r.status + ')');
+      if (!r.ok && r.status !== 202) { fetch(ses.uploadUrl, { method: 'DELETE' }).catch(() => {}); throw new Error('Falha no envio do arquivo (' + r.status + '). Tente de novo com internet estável.'); }
       last = r; pos = end;
     }
     return last.json();
